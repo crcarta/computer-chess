@@ -1,0 +1,6 @@
+Source code: https://github.com/syzygy1/Cfish
+
+Use both the engine and the NNUE file in the same directory.
+
+
+Compiled by Massimiliano Goi 2021 https://chess.massimilianogoi.com
