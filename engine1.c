@@ -66,15 +66,61 @@ const U64 not_h_file = 9187201950435737471ULL;
 const U64 not_a_file = 18374403900871474942ULL;
 const U64 not_gh_file= 4557430888798830399ULL;
 const U64 not_ab_file= 18229723555195321596ULL;
+const int bishop_relevant_bits[64] = {
+	 6, 5, 5, 5, 5, 5, 5, 6,
+	 5, 5, 5, 5, 5, 5, 5, 5,
+	 5, 5, 7, 7, 7, 7, 5, 5,
+ 	5, 5, 7, 9, 9, 7, 5, 5,
+ 	5, 5, 7, 9, 9, 7, 5, 5,
+ 	5, 5, 7, 7, 7, 7, 5, 5,
+ 	5, 5, 5, 5, 5, 5, 5, 5,
+ 	6, 5, 5, 5, 5, 5, 5, 6,
+};
+
+const int rook_relevant_bits[64] = {
+ 12, 11, 11, 11, 11, 11, 11, 12,
+ 11, 10, 10, 10, 10, 10, 10, 11,
+ 11, 10, 10, 10, 10, 10, 10, 11,
+ 11, 10, 10, 10, 10, 10, 10, 11,
+ 11, 10, 10, 10, 10, 10, 10, 11,
+ 11, 10, 10, 10, 10, 10, 10, 11,
+ 11, 10, 10, 10, 10, 10, 10, 11,
+ 12, 11, 11, 11, 11, 11, 11, 12,
+};	
+
+unsigned int state = 1804289383;
+unsigned int u32_random()
+{
+	unsigned int number = state;
+	//xor algo
+	number ^= number << 13;
+	number ^= number >>17;
+	number ^= number << 5;
+	return state = number;
+}
+
+U64 u64_random()
+{
+	U64 n1,n2,n3,n4;
+	//slicing 16 bits from MS1B side
+	n1 = (U64)u32_random() & 0xFFFF; 
+	n2 = (U64)u32_random() & 0xFFFF; 
+	n3 = (U64)u32_random() & 0xFFFF; 
+	n4 = (U64)u32_random() & 0xFFFF; 
+	return n1 | (n2 << 16) | (n3 << 32) | (n4 << 48);
+}
+
+U64 magic_num()
+{
+	return u64_random() & u64_random() & u64_random();
+}
 
 //MAIN
 
 int main()
 {
     init_leapers_attacks();
-    U64 attack_mask = mask_rook_attacks(a1);
-    U64 occupancy=set_occupancy(4095, count_bits(attack_mask), attack_mask);
-    printboard(occupancy);
+
     return 0;
 }
 
