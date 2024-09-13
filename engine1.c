@@ -50,13 +50,30 @@ const char *square_to_coordinates[] = {
 };
 enum {white,black};
 enum {rook, bishop};
+
+
 void printboard(U64);
 void init_leapers_attacks();
+
+
+
+
+//Attacks
+
 U64  mask_pawn_attacks(int, int);
 U64  pawn_attacks[2][64];
+
 U64 knight_attacks[64];
+
 U64 king_attacks[64];
-U64 bishop_attacks[64];
+
+U64 bishop_masks[64];
+U64 bishop_attacks[64][512];
+
+U64 rook_masks[64];
+U64 rook_attacks[64][4096];
+//prototypes
+
 U64 mask_king_attacks(int);
 U64 mask_knight_attacks(int);
 U64 mask_bishop_attacks(int);
@@ -227,15 +244,15 @@ U64 bishop_magic_numbers[64]={
 
 };
 
-unsigned int state = 1804289383;
+unsigned int random_state = 1804289383;
 unsigned int u32_random()
 {
-	unsigned int number = state;
+	unsigned int number = random_state;
 	//xor algo
 	number ^= number << 13;
 	number ^= number >>17;
 	number ^= number << 5;
-	return state = number;
+	return random_state = number;
 }
 
 U64 u64_random()
@@ -314,28 +331,95 @@ void init_magic_numbers()
         bishop_magic_numbers[square] = find_magic_number(square, bishop_relevant_bits[square], bishop);
     }
 }
-//MAIN
+
+void init_sliders_attacks(int bishop)
+{
+    for(int square =0; square < 64; square++) {
+        bishop_masks[square] = mask_bishop_attacks(square);
+        rook_masks[square] = mask_rook_attacks(square);
+
+        U64 attack_mask = bishop ? bishop_masks[square] : rook_masks[square];
+    
+        int relevant_bits = count_bits(attack_mask);
+
+        int occupancy_indicies = 1 << (relevant_bits);
+        
+        for(int index = 0; index < occupancy_indicies; index++){
+        
+            if(bishop) {
+                //init current occupancy variation
+                U64 occupancy=set_occupancy(index, relevant_bits, attack_mask);
+                //init magic index
+                int magic_index = (occupancy * bishop_magic_numbers[square]) >> (64 - bishop_relevant_bits[square]);
+                //init bishop attacks
+                bishop_attacks[square][magic_index] = bishop_attacks_on_fly(square, occupancy);
+
+            }else{
+                 //init current occupancy variation
+                U64 occupancy=set_occupancy(index, relevant_bits, attack_mask);
+                //init magic index
+                int magic_index = (occupancy * bishop_magic_numbers[square]) >> (64 - rook_relevant_bits[square]);
+                
+                //init bishop attacks
+                rook_attacks[square][magic_index] = rook_attacks_on_fly(square, occupancy);
+
+
+
+            }
+        }
+
+
+    }
+
+
+
+}
+
+static inline U64 get_bishop_attacks(int square, U64 occupancy)
+{
+    //get bishop attacks assuming current board occupancy
+    occupancy &= bishop_masks[square];
+    occupancy *= bishop_magic_numbers[square];
+    occupancy >>= 64 - bishop_relevant_bits[square];
+
+    return bishop_attacks[square][occupancy];
+}
+static inline U64 get_rook_attacks(int square, U64 occupancy)
+{
+    //get bishop attacks assuming current board occupancy
+    occupancy &= rook_masks[square];
+    occupancy *= rook_magic_numbers[square];
+    occupancy >>= 64 - rook_relevant_bits[square];
+
+    return rook_attacks[square][occupancy];
+}
+
+
+
 
 void init_all()
 {
-
-
-
+    init_leapers_attacks();
+    init_sliders_attacks(bishop);
+    init_sliders_attacks(rook);
 }
+
+
+
+
+//MAIN ----------------------------------------------------------
+
 
 int main()
 {
-    init_leapers_attacks();
-    init_magic_numbers();
-     for(int square = 0; square < 64; square++){
-        printf("0x%llxULL,\n", rook_magic_numbers[square]);
-    }
-     printf("\n\n");
-    for(int square = 0; square < 64; square++){
-        printf("0x%llxULL,\n", bishop_magic_numbers[square]);
-    }
+    init_all();
+    U64 occupancy = 0ULL;
+    printboard(occupancy);
+    printboard(get_bishop_attacks(d4, occupancy));
     return 0;
 }
+
+
 
 //Functions
 
@@ -362,7 +446,7 @@ void init_leapers_attacks()
         pawn_attacks[black][square] = mask_pawn_attacks(black, square);
         knight_attacks[square]      = mask_knight_attacks(square);
         king_attacks[square]        = mask_king_attacks(square);
-        bishop_attacks[square]      = mask_bishop_attacks(square);
+        bishop_masks[square]      = mask_bishop_attacks(square);
     }
 }
 
