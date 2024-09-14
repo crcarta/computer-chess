@@ -35,9 +35,20 @@ enum {
     a4, b4, c4, d4, e4, f4, g4, h4,
     a3, b3, c3, d3, e3, f3, g3, h3,
     a2, b2, c2, d2, e2, f2, g2, h2,
-    a1, b1, c1, d1, e1, f1, g1, h1,
+    a1, b1, c1, d1, e1, f1, g1, h1, no_sq,
 };
 
+//castling representation
+/*
+ * bin dec
+ * 0001 1 whiteking castle kingside
+ * 0010 2 white king castle queenside
+ * 0100 1 black king castle king side
+ * 1000 8 black king castle queenside
+ */
+
+enum {wk=1, wq=2, bk=4, bq=8};
+enum { P,N,B,R,Q,K,p,n,b,r,q,k};
 const char *square_to_coordinates[] = {
     "a8", "b8", "c8", "d8", "e8", "f8", "g8", "h8",
     "a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7",
@@ -48,7 +59,27 @@ const char *square_to_coordinates[] = {
     "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2",
     "a1", "b1", "c1", "d1", "e1", "f1", "g1", "h1",
 };
-enum {white,black};
+
+// ASCII pieces
+char ascii_pieces[12] = "PNBRQKpnbrqk";
+char *unicode_pieces[12] = {"♙", "♘", "♗", "♖", "♕", "♔", "♟", "♞", "♝", "♜", "♛", "♚",};
+
+int char_pieces[] = {
+	['P'] = P,
+	['N'] = N,
+	['B'] = B,
+	['R'] = R,
+	['Q'] = Q,
+	['K'] = K,
+	['p'] = p,
+	['n'] = n,
+	['b'] = b,
+	['r'] = r,
+	['q'] = q,
+	['k'] = k
+};
+
+enum {white,black, both};
 enum {rook, bishop};
 
 
@@ -72,6 +103,12 @@ U64 bishop_attacks[64][512];
 
 U64 rook_masks[64];
 U64 rook_attacks[64][4096];
+U64 bitboards[12];
+U64 occupancies[3];
+
+int side = -1;
+int enpassant = no_sq;
+int castle;
 //prototypes
 
 U64 mask_king_attacks(int);
@@ -413,9 +450,8 @@ void init_all()
 int main()
 {
     init_all();
-    U64 occupancy = 0ULL;
-    printboard(occupancy);
-    printboard(get_bishop_attacks(d4, occupancy));
+    set_bit(bitboards[P], e2);
+    printboard(bitboards[P]);
     return 0;
 }
 
@@ -594,14 +630,27 @@ U64 mask_knight_attacks(int square)
 
 void printboard(U64 bitboard)
 {
+    printf("\n");
     for(int rank = 0; rank < 8; rank++){
         for(int file = 0; file < 8; file++){
             int square = rank * 8 + file;
-            file ? 0 : printf(" %d ", 8 - rank);
-            printf(" %d ", get_bit(bitboard, square)? 1 : 0); 
+            if(!file)
+                printf(" %d ", 8 - rank);
+            int piece = -1;
+
+            for(int bb_piece = P; bb_piece <= k; bb_piece++)
+                if(get_bit(bitboards[bb_piece], square))
+                    piece = bb_piece;
+
+
+            #ifdef WIN64
+                printf(" %c", (piece == -1) ? '.' : ascii_pieces[piece]);
+            #else
+                printf(" %s", (piece == -1) ? "." : unicode_pieces[piece]);
+            #endif
+
         }
         printf("\n");
     }
-    printf("\n    a  b  c  d  e  f  g  h \n\n");
-    printf("\nbitboard: %llu\n", bitboard);
+    printf("\n    a b c d e f g h\n\n");
 }
