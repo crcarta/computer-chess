@@ -47,6 +47,11 @@ enum {
  * 1000 8 black king castle queenside
  */
 
+//FEN debug positions
+#define empty_board "8/8/8/8/8/8/8/8 w - - "
+#define start_position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+#define tricky_position "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1 "
+
 enum {wk=1, wq=2, bk=4, bq=8};
 enum { P,N,B,R,Q,K,p,n,b,r,q,k};
 const char *square_to_coordinates[] = {
